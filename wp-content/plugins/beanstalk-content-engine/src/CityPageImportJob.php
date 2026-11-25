@@ -7,7 +7,7 @@ final class CityPageImportJob {
 	public function __construct( private CityPageUpdater $updater ) {}
 
 	public function create( array $rows ): array {
-		return array( 'rows' => $rows, 'prepared' => array(), 'results' => array(), 'cursor' => 0, 'seen' => array() );
+		return array( 'version' => 2, 'rows' => $rows, 'prepared' => array(), 'results' => array(), 'cursor' => 0, 'seen' => array() );
 	}
 
 	/** Validate five rows without modifying content. */
@@ -16,18 +16,19 @@ final class CityPageImportJob {
 		while ( $job['cursor'] < $end ) {
 			$i = $job['cursor']++;
 			$row = CityPageCsv::normalize( $job['rows'][ $i ] );
-			if ( ! is_wp_error( $row ) && isset( $job['seen'][ $row['slug'] ] ) ) {
+			if ( ! is_wp_error( $row ) && ( isset( $job['seen'][ $row['slug'] ] ) || ( ! empty( $row['post_id'] ) && isset( $job['seen'][ 'id:' . $row['post_id'] ] ) ) ) ) {
 				$row = new \WP_Error( 'csv_duplicate', 'Duplicate target page in this CSV.' );
 			}
 			if ( ! is_wp_error( $row ) ) {
 				$job['seen'][ $row['slug'] ] = true;
+				if ( ! empty( $row['post_id'] ) ) { $job['seen'][ 'id:' . $row['post_id'] ] = true; }
 				$result = 'seo' === $row['_import_action'] ? $this->updater->update_seo( $row, false ) : ( 'create' === $row['_import_action'] ? $this->updater->create( $row, false ) : $this->updater->update( $row, false ) );
 			} else {
 				$result = $row;
 			}
 			$job['results'][ $i ] = array(
 				'status' => is_wp_error( $result ) ? 'error' : 'validated',
-				'detail' => is_wp_error( $result ) ? $result->get_error_message() : ( 'create' === $row['_import_action'] ? 'Ready to create and publish new page' : ( 'seo' === $row['_import_action'] ? 'Ready to update SEO only; page content preserved: ' : 'Ready to update existing page ' ) . $row['post_id'] ),
+				'detail' => is_wp_error( $result ) ? $result->get_error_message() : ( $result['detail'] ?? ( 'create' === $row['_import_action'] ? 'Ready to create and publish new page' : ( 'seo' === $row['_import_action'] ? 'Ready to update SEO only; page content preserved: ' : 'Ready to update existing page ' ) . $row['post_id'] ) ),
 			);
 			if ( ! is_wp_error( $result ) ) {
 				$job['prepared'][ $i ] = $row;
@@ -68,7 +69,7 @@ final class CityPageImportJob {
 			}
 			$job['results'][ $i ] = array(
 				'status' => is_wp_error( $result ) ? 'error' : $result['action'],
-				'detail' => is_wp_error( $result ) ? $result->get_error_message() : ucfirst( $result['action'] ) . ' page ' . $result['post_id'],
+				'detail' => is_wp_error( $result ) ? $result->get_error_message() : ( $result['detail'] ?? ucfirst( $result['action'] ) . ' page ' . $result['post_id'] ),
 			);
 			if ( $save ) {
 				$save( $job );

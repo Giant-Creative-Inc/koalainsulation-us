@@ -144,16 +144,44 @@ final class CityPageCsv {
 			return new WP_Error( 'csv_seo_identity', 'An exact city slug and franchise slug are required.' );
 		}
 		$locations = get_posts( array( 'post_type' => 'location', 'name' => $franchise, 'post_status' => 'publish', 'posts_per_page' => 2, 'suppress_filters' => true ) );
-		$pages = get_posts( array( 'post_type' => 'resources-landing-pa', 'name' => $slug, 'post_status' => array( 'publish', 'draft', 'pending', 'private', 'future' ), 'posts_per_page' => 2, 'suppress_filters' => true ) );
-		if ( count( $locations ) !== 1 || $locations[0]->post_name !== $franchise || count( $pages ) !== 1 || $pages[0]->post_name !== $slug || ! has_term( 'areas-served', 'resources-page-type', $pages[0]->ID ) ) {
-			return new WP_Error( 'csv_seo_target', 'City and franchise must each match exactly one existing page. No page will be created.' );
+		if ( count( $locations ) !== 1 || $locations[0]->post_name !== $franchise ) {
+			return new WP_Error( 'csv_seo_target', 'The franchise must match exactly one published location.' );
 		}
-		$related = get_post_meta( $pages[0]->ID, 'rl_related_location', true );
-		$ids = array_map( 'intval', is_array( $related ) ? $related : array( $related ) );
-		if ( array( (int) $locations[0]->ID ) !== $ids || ! current_user_can( 'edit_post', $pages[0]->ID ) ) {
-			return new WP_Error( 'csv_seo_franchise', 'The city does not belong to this franchise or cannot be edited.' );
+		$target_url = home_url( '/' . $franchise . '/' . $slug );
+		$reference = trim( $row['page_url (reference)'] ?? '' );
+		if ( $reference && rtrim( $reference, '/' ) !== rtrim( $target_url, '/' ) ) {
+			return new WP_Error( 'csv_seo_url', 'The sheet URL must match this site, franchise and destination slug exactly.' );
+		}
+		$source = trim( $row['current_slug'] ?? '' );
+		if ( $source && sanitize_title( $source ) !== $source ) {
+			return new WP_Error( 'csv_seo_source', 'current_slug must be an exact valid existing slug.' );
+		}
+		$query = array( 'post_type' => 'resources-landing-pa', 'post_status' => array( 'publish', 'draft', 'pending', 'private', 'future', 'trash' ), 'posts_per_page' => 2, 'suppress_filters' => true );
+		$find = static function ( $name ) use ( $query ) { return get_posts( array_merge( $query, array( 'name' => $name ) ) ); };
+		$belongs = static function ( $post ) use ( $locations ) {
+			$related = get_post_meta( $post->ID, 'rl_related_location', true );
+			return ! in_array( $post->post_status ?? 'publish', array( 'trash', 'auto-draft' ), true ) && has_term( 'areas-served', 'resources-page-type', $post->ID ) && array( (int) $locations[0]->ID ) === array_map( 'intval', is_array( $related ) ? $related : array( $related ) );
+		};
+		$destination_pages = $find( $slug );
+		$pages = $source ? $find( $source ) : $destination_pages;
+		if ( ! $pages && ! $source ) {
+			// Only exact slug variants are considered, never fuzzy title matches.
+			$base = preg_replace( '/-[a-z]{2}$/', '', $slug );
+			foreach ( array_unique( array( $base, $base . '-mo', $base . '-il', $base . '-ga', $base . '-la' ) ) as $candidate ) {
+				foreach ( $find( $candidate ) as $post ) { if ( $belongs( $post ) ) { $pages[ $post->ID ] = $post; } }
+			}
+			$pages = array_values( $pages );
+		}
+		if ( count( $pages ) !== 1 || ! $belongs( $pages[0] ) || ! current_user_can( 'edit_post', $pages[0]->ID ) ) {
+			return new WP_Error( 'csv_seo_target', 'Match exactly one existing city in this franchise. If ambiguous, supply current_slug. No page will be created.' );
+		}
+		foreach ( $destination_pages as $occupied ) {
+			if ( (int) $occupied->ID !== (int) $pages[0]->ID ) { return new WP_Error( 'csv_seo_collision', 'The destination slug is already occupied. No changes made.' ); }
 		}
 		$row['post_id'] = (int) $pages[0]->ID;
+		$row['_current_slug'] = $pages[0]->post_name;
+		$row['_current_url'] = get_permalink( $pages[0]->ID );
+		$row['_target_url'] = $target_url;
 		$row['_import_action'] = 'seo';
 		return $row;
 	}

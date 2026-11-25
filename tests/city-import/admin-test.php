@@ -1,5 +1,5 @@
 <?php
-namespace GiantCreative\BeanstalkContentEngine { class CityPageImportJob {public function create($rows){return ['rows'=>$rows,'results'=>[],'prepared'=>[],'seen'=>[],'cursor'=>0];}} }
+namespace GiantCreative\BeanstalkContentEngine { class CityPageImportJob {public function create($rows){return ['version'=>2,'rows'=>$rows,'results'=>[],'prepared'=>[],'seen'=>[],'cursor'=>0];}} }
 namespace {
 class Response extends RuntimeException { public function __construct(public $data,public $status=200){parent::__construct();} }
 class WP_Error {public function __construct(private $code,private $message){} public function get_error_message(){return $this->message;} }
@@ -34,6 +34,8 @@ $_POST=['operation'=>'status','job'=>'wrong'];
 $GLOBALS['jobs']['beanstalk_city_import_1']=['id'=>'expected','rows'=>[],'results'=>[],'cursor'=>0];
 check(invoke($controller)->status===400,'wrong job rejected');
 check(!$GLOBALS['options'],'lock released after error');
+$_POST=['operation'=>'apply','job'=>'expected'];
+check(invoke($controller)->status===400,'old previews cannot apply new URL behavior');
 $_POST=['operation'=>'resume'];
 check(invoke($controller)->data['job']==='expected','owner can resume');
 $_POST=['operation'=>'revalidate','job'=>'expected'];

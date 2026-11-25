@@ -3,12 +3,15 @@ namespace {
 class WP_Error { public function __construct(public $code, public $message) {} public function get_error_message() { return $this->message; } }
 function is_wp_error($v) { return $v instanceof WP_Error; }
 function sanitize_title($v) { return strtolower(trim($v)); }
+function home_url($s=''){return 'https://koalainsulation.com'.$s;}
+function get_permalink($id){return home_url('/bergen-county/'.$GLOBALS['post']->post_name);}
+function clean_post_cache($id){}
 function sanitize_text_field($v) { return strip_tags($v); }
 function current_user_can(...$v) { return true; }
 function get_posts($args) { return $args['name'] === 'bergen-county' ? [(object)['ID'=>77,'post_name'=>'bergen-county']] : ($args['name'] === 'ho-ho-kus-nj' ? [$GLOBALS['post']] : []); }
 function get_post($id) { return $GLOBALS['post']; }
 function has_term(...$args) { return true; }
-function get_post_meta($id,$key,$single) { return $key === 'rl_related_location' ? [77] : ($GLOBALS['meta'][$key] ?? ''); }
+function get_post_meta($id,$key,$single) { if(!$single)return []; return $key === 'rl_related_location' ? [77] : ($GLOBALS['meta'][$key] ?? ''); }
 function metadata_exists($type,$id,$key) { return array_key_exists($key,$GLOBALS['meta']); }
 function update_post_meta($id,$key,$value) { if ($key === ($GLOBALS['fail_key'] ?? null)) return false; $GLOBALS['meta'][$key]=stripslashes($value); }
 function delete_post_meta($id,$key) { unset($GLOBALS['meta'][$key]); }
