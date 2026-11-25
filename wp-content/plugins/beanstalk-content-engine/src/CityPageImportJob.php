@@ -21,13 +21,13 @@ final class CityPageImportJob {
 			}
 			if ( ! is_wp_error( $row ) ) {
 				$job['seen'][ $row['slug'] ] = true;
-				$result = 'create' === $row['_import_action'] ? $this->updater->create( $row, false ) : $this->updater->update( $row, false );
+				$result = 'seo' === $row['_import_action'] ? $this->updater->update_seo( $row, false ) : ( 'create' === $row['_import_action'] ? $this->updater->create( $row, false ) : $this->updater->update( $row, false ) );
 			} else {
 				$result = $row;
 			}
 			$job['results'][ $i ] = array(
 				'status' => is_wp_error( $result ) ? 'error' : 'validated',
-				'detail' => is_wp_error( $result ) ? $result->get_error_message() : ( 'create' === $row['_import_action'] ? 'Ready to create and publish new page' : 'Ready to update existing page ' . $row['post_id'] ),
+				'detail' => is_wp_error( $result ) ? $result->get_error_message() : ( 'create' === $row['_import_action'] ? 'Ready to create and publish new page' : ( 'seo' === $row['_import_action'] ? 'Ready to update SEO only; page content preserved: ' : 'Ready to update existing page ' ) . $row['post_id'] ),
 			);
 			if ( ! is_wp_error( $result ) ) {
 				$job['prepared'][ $i ] = $row;
@@ -59,6 +59,8 @@ final class CityPageImportJob {
 				} else {
 					$result = $this->updater->create( $current, true );
 				}
+			} elseif ( 'seo' === ( $row['_import_action'] ?? '' ) ) {
+				$result = $this->updater->update_seo( $row, true );
 			} elseif ( ! has_term( 'areas-served', 'resources-page-type', $row['post_id'] ) ) {
 				$result = new \WP_Error( 'csv_target_changed', 'The target is no longer an areas-served page.' );
 			} else {

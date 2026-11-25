@@ -63,6 +63,38 @@ final class CityPageUpdater {
 		return $this->process( $row, $apply, true );
 	}
 
+	/** Update only nonblank Yoast values; never build content or activate a template. */
+	public function update_seo( array $row, bool $apply = false ) {
+		$current = CityPageCsv::normalize( $row );
+		if ( is_wp_error( $current ) ) { return $current; }
+		if ( empty( $row['_seo_only'] ) || (int) $current['post_id'] !== (int) ( $row['post_id'] ?? 0 ) ) {
+			return new WP_Error( 'csv_seo_target_changed', 'SEO target changed. Upload again to review.' );
+		}
+		$post = get_post( $current['post_id'] );
+		if ( ! $post || 'resources-landing-pa' !== $post->post_type || in_array( $post->post_status, array( 'trash', 'auto-draft' ), true ) ) {
+			return new WP_Error( 'csv_seo_target_changed', 'The target is no longer an editable city page.' );
+		}
+		unset( $row['_seo_clear_empty'] );
+		$values = self::seo_values( $row );
+		if ( is_wp_error( $values ) ) { return $values; }
+		if ( $apply ) {
+			$snapshot = array();
+			foreach ( $values as $key => $value ) {
+				$snapshot[ $key ] = array( 'exists' => metadata_exists( 'post', $post->ID, $key ), 'value' => get_post_meta( $post->ID, $key, true ) );
+			}
+			foreach ( $values as $key => $value ) {
+				if ( ! $this->write_meta( $post->ID, $key, $value ) ) {
+					foreach ( $snapshot as $restore_key => $stored ) {
+						if ( $stored['exists'] ) { update_post_meta( $post->ID, $restore_key, wp_slash( $stored['value'] ) ); }
+						else { delete_post_meta( $post->ID, $restore_key ); }
+					}
+					return new WP_Error( 'csv_seo_write', 'SEO metadata could not be saved: ' . $key );
+				}
+			}
+		}
+		return array( 'post_id' => $post->ID, 'action' => $apply ? 'updated' : 'validated' );
+	}
+
 	private function process( array $row, bool $apply, bool $create ) {
 		if ( $create ) {
 			$slug = trim( (string) ( $row['slug'] ?? '' ) );
