@@ -23,6 +23,11 @@ function koala_beanstalk_location_performance_style( string $html, string $handl
 		$link = preg_replace( '/\smedia\s*=\s*([\'"])[^\'"]*\1/i', '', $html );
 		return preg_replace( '/<link\b/i', '<link data-no-optimize="1" media="print" onload="this.media=\'all\'"', $link, 1 ) . '<noscript>' . $html . '</noscript>';
 	}
+	// Preserve cacheable plugin stylesheet links and their original cascade.
+	// Large form bundles must not be repeated inside every location document.
+	if ( 0 === strpos( $handle, 'gravity_forms_' ) ) {
+		return $html;
+	}
 	$files = array(
 		'koala-beanstalk-location-critical' => __DIR__ . '/assets/location-critical.css',
 		'gravity_forms_theme_reset'         => WP_PLUGIN_DIR . '/gravityforms/assets/css/dist/gravity-forms-theme-reset.min.css',

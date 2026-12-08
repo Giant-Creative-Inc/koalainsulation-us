@@ -5,7 +5,7 @@
   if(started)return;
   started=true;window.clearTimeout(fallbackTimer);
   interactions.forEach(event=>window.removeEventListener(event,load));
-  if(typeof window.koalaLoadLocationGtm==='function')window.koalaLoadLocationGtm().catch(error=>console.warn('Location GTM could not load',error));
+  if(typeof window.koalaLoadGlobalGtm==='function')window.koalaLoadGlobalGtm().catch(error=>console.warn('Global GTM could not load',error));
  };
  if(/thank-you/i.test(location.href)||/[?&]gtm_debug=/.test(location.search)){load();return;}
  interactions.forEach(event=>window.addEventListener(event,load,{once:true,passive:true}));
