@@ -2801,22 +2801,40 @@ function output_custom_or_default_gtm_head()
             }
         };
 
-        // --- Delay GTM, reCAPTCHA and Hotjar until user interaction ---
-        // One GTM promise shared by deferred native pages and interaction loading.
+        // Start saved location head tags immediately, without waiting for input.
+        var locationHeadPromise = window.koalaInjectLocationMarkup(
+            window.koalaLocationHeadMarkup,
+            document.head
+        );
+        // Body markup is assigned by wp_body_open later in the same document.
+        var locationDocumentReady = new Promise(function (resolve) {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', resolve, { once: true });
+            } else {
+                resolve();
+            }
+        });
         var gtmLoadPromise;
         window.koalaLoadLocationGtm = function () {
             if (gtmLoadPromise) return gtmLoadPromise;
             gtmLoadPromise = (async function () {
-            await window.koalaInjectLocationMarkup(
-                window.koalaLocationHeadMarkup,
-                document.head
-            );
-            await window.koalaInjectLocationMarkup(
-                window.koalaLocationBodyMarkup,
-                document.body
-            );
+                await locationHeadPromise;
+                await locationDocumentReady;
+                await window.koalaInjectLocationMarkup(
+                    window.koalaLocationBodyMarkup,
+                    document.body
+                );
+            })();
+            return gtmLoadPromise;
+        };
 
-            // --- 3. Load national GTM ---
+        // Keep global GTM on the existing interaction/six-second schedule.
+        var globalGtmLoadPromise;
+        window.koalaLoadGlobalGtm = function () {
+            if (globalGtmLoadPromise) return globalGtmLoadPromise;
+            globalGtmLoadPromise = (async function () {
+                await window.koalaLoadLocationGtm();
+            // Global container starts only after the saved location markup.
             if (!document.querySelector('script[src*="id=GTM-KSNRRFL8"]')) {
                 (function(w, d, s, l, i) {
                     w[l] = w[l] || []; w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
@@ -2828,8 +2846,11 @@ function output_custom_or_default_gtm_head()
             }
 
             })();
-            return gtmLoadPromise;
+            return globalGtmLoadPromise;
         };
+        window.koalaLoadLocationGtm().catch(function (error) {
+            console.warn('Location tracking could not load', error);
+        });
 
         var scriptsLoaded = false;
 
@@ -2838,7 +2859,7 @@ function output_custom_or_default_gtm_head()
             scriptsLoaded = true;
             window.koalaInteractionScriptsLoaded = true;
 
-            await window.koalaLoadLocationGtm();
+            await window.koalaLoadGlobalGtm();
 
             (function doLoad() {
 
@@ -3430,18 +3451,8 @@ function output_custom_or_default_gtm_body()
         window.koalaBodyScriptOutput = <?php echo $has_custom_body_script ? 'true' : 'false'; ?>;
         window.koalaLocationBodyMarkup = <?php echo wp_json_encode($custom_body_script ?: ''); ?>;
 
-        // Normally interaction cannot happen before wp_body_open, but handle
-        // that edge case so the body payload is never left queued indefinitely.
-        if (
-            window.koalaInteractionScriptsLoaded &&
-            window.koalaLocationBodyMarkup &&
-            window.koalaInjectLocationMarkup
-        ) {
-            window.koalaInjectLocationMarkup(
-                window.koalaLocationBodyMarkup,
-                document.body
-            );
-        }
+        // The location loader waits for parsing before consuming this payload.
+
     </script>
     <!-- Google Tag Manager (noscript) -->
     <noscript>

@@ -110,14 +110,42 @@ function koala_beanstalk_location_assets(): void {
 		)
 	);
 	wp_enqueue_script( 'koala-location-community', $theme_url . 'beanstalk/assets/location-community.js', array(), (string) filemtime( __DIR__ . '/assets/location-community.js' ), true );
-	wp_enqueue_script( 'koala-location-features', $theme_url . 'beanstalk/assets/location-features.js', array(), (string) filemtime( __DIR__ . '/assets/location-features.js' ), true );
-	wp_enqueue_script( 'koala-location-overview', $theme_url . 'beanstalk/assets/location-overview.js', array(), (string) filemtime( __DIR__ . '/assets/location-overview.js' ), true );
+	wp_register_script( 'koala-location-features', $theme_url . 'beanstalk/assets/location-features.js', array(), (string) filemtime( __DIR__ . '/assets/location-features.js' ), true );
+	wp_register_script( 'koala-location-overview', $theme_url . 'beanstalk/assets/location-overview.js', array(), (string) filemtime( __DIR__ . '/assets/location-overview.js' ), true );
 	wp_enqueue_script( 'koala-location-services', $theme_url . 'beanstalk/assets/location-services.js', array(), (string) filemtime( __DIR__ . '/assets/location-services.js' ), true );
-	wp_enqueue_script( 'koala-location-partners', $theme_url . 'beanstalk/assets/location-partners.js', array(), (string) filemtime( __DIR__ . '/assets/location-partners.js' ), true );
+	wp_register_script( 'koala-location-partners', $theme_url . 'beanstalk/assets/location-partners.js', array(), (string) filemtime( __DIR__ . '/assets/location-partners.js' ), true );
 	wp_enqueue_script( 'koala-location-hero', $theme_url . 'beanstalk/assets/location-hero.js', array(), (string) filemtime( __DIR__ . '/assets/location-hero.js' ), true );
 	wp_enqueue_script( 'koala-beanstalk-header', $theme_url . 'beanstalk/assets/header.js', array(), (string) filemtime( __DIR__ . '/assets/header.js' ), true );
 }
 add_action( 'wp_enqueue_scripts', 'koala_beanstalk_location_assets', 1005 );
+
+/**
+ * Load optional section controls only when their markup was actually rendered.
+ *
+ * Runs after dynamic blocks and fallback patterns, before footer scripts print.
+ *
+ * @param string $html Rendered block HTML.
+ * @return string
+ */
+function koala_beanstalk_location_rendered_section_assets( string $html ): string {
+	if ( ! koala_beanstalk_sidebar_preview() ) {
+		return $html;
+	}
+	$sections = array(
+		'koala-location-features' => 'koala-location-feature',
+		'koala-location-overview' => 'data-location-overview',
+		'koala-location-partners' => 'data-location-partners',
+	);
+	foreach ( $sections as $handle => $marker ) {
+		if ( false !== strpos( $html, $marker ) ) {
+			wp_enqueue_script( $handle );
+		}
+	}
+	return $html;
+}
+add_filter( 'render_block', 'koala_beanstalk_location_rendered_section_assets', 1001 );
+// Group-specific filters append legacy fallback sections after render_block.
+add_filter( 'render_block_core/group', 'koala_beanstalk_location_rendered_section_assets', 1100 );
 
 /**
  * Repair embedded widget semantics on Beanstalk location and service pages.
