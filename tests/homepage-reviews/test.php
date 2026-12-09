@@ -7,7 +7,8 @@ function add_action(...$args) { $GLOBALS['hooks'][] = $args; }
 function add_filter(...$args) { $GLOBALS['hooks'][] = $args; }
 function remove_filter(...$args) { $GLOBALS['removed'][] = $args; }
 function is_front_page() { return $GLOBALS['front']; }
-function is_page($slug) { return $slug === 'testimonials' && $GLOBALS['corporate_page']; }
+function is_page($slug) { return ($slug === 'testimonials' && $GLOBALS['corporate_page']) || ($slug === 'why-koala' && !empty($GLOBALS['why_page'])); }
+function is_singular($type) { return ($GLOBALS['singular_type'] ?? '') === $type; }
 function home_url($path = '') { return $GLOBALS['test_home'] . $path; }
 function wp_deregister_script($handle) { unset($GLOBALS['scripts'][$handle]); }
 function wp_enqueue_script($handle, $src, ...$args) { $GLOBALS['scripts'][$handle] = $src; }
@@ -61,3 +62,22 @@ $_SERVER['REQUEST_URI'] = '/testimonials/';
 $corporate_page = false;
 check(!koala_corporate_nicejob_enabled(), 'Unrelated pages must not activate corporate reviews by URL alone');
 echo "PASS: corporate testimonial integration and location page isolation\n";
+
+$front = $corporate_page = false;
+$GLOBALS['singular_type'] = 'service';
+$_SERVER['REQUEST_URI'] = parse_url(home_url('/services/insulation-removal-services'), PHP_URL_PATH);
+check(koala_corporate_nicejob_enabled(), 'Corporate service reviews must use the aggregate integration');
+$_SERVER['REQUEST_URI'] = parse_url(home_url('/london/services/insulation-removal'), PHP_URL_PATH);
+check(!koala_corporate_nicejob_enabled(), 'Location services must preserve their review provider');
+$_SERVER['REQUEST_URI'] = parse_url(home_url('/services/nested/invalid'), PHP_URL_PATH);
+check(!koala_corporate_nicejob_enabled(), 'Nested routes must not be treated as corporate services');
+$GLOBALS['singular_type'] = 'location-service';
+$_SERVER['REQUEST_URI'] = parse_url(home_url('/services/insulation-removal-services'), PHP_URL_PATH);
+check(!koala_corporate_nicejob_enabled(), 'Location-service queries must not activate aggregate reviews');
+$GLOBALS['singular_type'] = '';
+$GLOBALS['why_page'] = true;
+$_SERVER['REQUEST_URI'] = parse_url(home_url('/why-koala'), PHP_URL_PATH);
+check(koala_corporate_nicejob_enabled(), 'Corporate Why Koala reviews must use the aggregate integration');
+$_SERVER['REQUEST_URI'] = parse_url(home_url('/london/why-koala'), PHP_URL_PATH);
+check(!koala_corporate_nicejob_enabled(), 'Location Why Koala pages must preserve their review provider');
+echo "PASS: corporate service and Why Koala scope with location isolation\n";
