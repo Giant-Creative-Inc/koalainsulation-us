@@ -48,6 +48,16 @@
       previousFocus.focus();
       previousFocus = null;
     }
+    // The add-on skips fields without layout dimensions. Notify it on first
+    // reveal, including a switch to desktop; retain its widget and validation.
+    if ((open || !mobile.matches) && window.jQuery && window.gform?.turnstile) {
+      panel.querySelectorAll('form[data-formid]').forEach((form) => {
+        const id = Number(form.dataset.formid);
+        if (!window.gform.turnstile.widgets[id]) {
+          window.jQuery(document).trigger('gform_post_render', [id, 1]);
+        }
+      });
+    }
   }
   // Touch clicks may be retargeted after focus/viewport changes. Only dismiss
   // gestures that started outside, rather than trusting the final click alone.

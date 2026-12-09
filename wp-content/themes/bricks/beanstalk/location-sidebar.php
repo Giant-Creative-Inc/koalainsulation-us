@@ -120,7 +120,10 @@ function koala_beanstalk_sidebar_legacy_element( bool $render, $element ): bool 
 add_filter( 'bricks/element/render', 'koala_beanstalk_sidebar_legacy_element', 20, 2 );
 
 /**
- * Output the replacement once, outside Bricks layout containers.
+ * Output before page content, outside Bricks layout containers.
+ *
+ * The sidebar also controls shell sizing through :has(). Rendering it in the
+ * footer changes that layout after first paint and introduces the mobile bar late.
  */
 function koala_beanstalk_sidebar_preview_output(): void {
 	if ( koala_beanstalk_sidebar_preview() ) {
@@ -128,4 +131,4 @@ function koala_beanstalk_sidebar_preview_output(): void {
 		echo koala_beanstalk_render_location_sidebar();
 	}
 }
-add_action( 'wp_footer', 'koala_beanstalk_sidebar_preview_output', 5 );
+add_action( 'wp_body_open', 'koala_beanstalk_sidebar_preview_output', 5 );
