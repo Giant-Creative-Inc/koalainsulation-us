@@ -19,8 +19,9 @@ body:has([data-location-sidebar]){--koala-sidebar-width:350px}
 @media(min-width:1230px){body:has([data-location-sidebar]) #brx-header,body:has([data-location-sidebar]) #brx-content,body:has([data-location-sidebar]) #brx-footer{width:calc(100% - var(--koala-sidebar-width));max-width:calc(100% - var(--koala-sidebar-width))}}
 @media(max-width:1229px){
 body:has([data-location-sidebar]){padding-bottom:60px}
-.koala-location-sidebar__panel{width:min(var(--koala-sidebar-width),100%);transform:translateX(100%);transition:transform .25s ease;visibility:hidden}
-.koala-location-sidebar.is-open .koala-location-sidebar__panel{transform:none;visibility:visible}
+/* No layout box while closed: Gravity Forms must not start hidden challenges. */
+.koala-location-sidebar__panel{display:none;width:min(var(--koala-sidebar-width),100%);transform:translateX(100%);transition:transform .25s ease;visibility:hidden}
+.koala-location-sidebar.is-open .koala-location-sidebar__panel{display:block;transform:none;visibility:visible}
 .koala-location-sidebar__trigger{display:block;position:fixed;inset:auto 0 0;width:100%;min-height:60px;background:#afd56c;color:#042e53;border:0;font-size:20px;font-weight:700;z-index:10001;cursor:pointer}
 .koala-location-sidebar__close{display:block;position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;border-radius:50%;background:white;color:#042e53;font-size:28px;cursor:pointer}
 body.koala-sidebar-open{overflow:hidden}
