@@ -73,8 +73,21 @@
     layout();
     if (previousFocus && previousFocus.isConnected) previousFocus.focus();
   }
+  function quoteOpener(target) {
+    const explicit = target.closest('[data-serv-open], [data-location-quote-popup-trigger], [data-sidebar-open], #get-estimate-btn, #get-estimate-btn1, #get-estimate-btn2, #service-detail-est-btn');
+    if (explicit) return explicit;
+    // PHP templates print Bricks interactions directly and bypass its render filters.
+    for (let element = target.closest('[data-interactions]'); element; element = element.parentElement?.closest('[data-interactions]')) {
+      try {
+        const actions = JSON.parse(element.getAttribute('data-interactions'));
+        if (Array.isArray(actions) && actions.some(action => action?.trigger === 'click' && action.action === 'show' && action.target === 'popup' && String(action.templateId) === '4865')) return element;
+      } catch (_) { /* Leave malformed or unrelated interactions to their owner. */ }
+    }
+    const sidebar = target.closest('.show-sidebar-form');
+    return sidebar && !sidebar.closest('[data-interactions]') ? sidebar : null;
+  }
   document.addEventListener('click', event => {
-    const button = event.target.closest('[data-serv-open], [data-location-quote-popup-trigger], [data-sidebar-open], .show-sidebar-form');
+    const button = quoteOpener(event.target);
     if (button) { event.preventDefault(); event.stopPropagation(); open(button); }
   }, true);
   root.querySelector('[data-estimate-close]').addEventListener('click', close);

@@ -11,3 +11,9 @@ One component per page is reused for sidebar and modal. Only pages with an exist
 Do not submit the vendor form until an agreed test lead/booking procedure exists; QA blocks SERV writes and analytics in its isolated browser.
 
 `dropdown-browser-check.js` is a Playwright CLI `run-code` callback for both staging locations. It hit-tests every visible Services/Resources link at its right edge, including the area overlapping the sidebar, then checks desktop/mobile popup behavior. Create `output/playwright/` before running; it saves screenshots there and blocks SERV writes/analytics.
+
+`node tests/serv-booking/inline-trigger.test.js` covers hardcoded PHP-template quote interactions, ancestor handling, legacy local estimate IDs, malformed actions, unrelated popups and absence of the scoped shell. `inline-browser-check.js` is a Playwright CLI callback that clicks every visible in-page quote control on representative batt/air-sealing service pages for both locations, desktop and mobile. It checks hero/content/footer controls rather than relying on navigation alone.
+
+After SERV JavaScript updates, clear staging WP Rocket optimized JavaScript (`rocket_clean_minify(["js"])`) as well as page/origin/CDN caches. Verify the actual emitted minified script URL contains the new routing logic; clearing page caches alone can preserve the old optimized controller.
+
+SERV controller delay/defer exclusions are scoped to the existing staging trial. The controller has no third-party dependencies and must bind before the first inline quote click; the vendor widget remains asynchronously loaded on demand.

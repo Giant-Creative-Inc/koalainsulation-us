@@ -59,6 +59,15 @@ final class LocationServBookingTest extends TestCase {
    self::assertFalse(koala_beanstalk_serv_booking_enabled(),$path);
   }
  }
+ public function test_scoped_controller_is_not_delayed_until_after_the_first_quote_click(): void {
+  $this->context();
+  self::assertTrue(function_exists('koala_beanstalk_serv_booking_keep_controller_ready'));
+  $result=koala_beanstalk_serv_booking_keep_controller_ready(['existing-exclusion']);
+  self::assertContains('existing-exclusion',$result);
+  self::assertContains('/beanstalk/assets/location-serv-booking.js',$result);
+  $this->context(ids: []);
+  self::assertSame(['existing-exclusion'],koala_beanstalk_serv_booking_keep_controller_ready(['existing-exclusion']));
+ }
  public function test_only_quote_popup_interactions_are_replaced(): void {
   $this->context();
   self::assertTrue(function_exists('koala_beanstalk_serv_booking_bricks_settings'));

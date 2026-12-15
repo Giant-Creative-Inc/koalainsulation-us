@@ -45,6 +45,8 @@ function koala_beanstalk_configure_serv_booking(): void {
 	remove_action( 'wp_enqueue_scripts', 'koala_beanstalk_sidebar_assets', 1001 );
 	remove_action( 'wp_enqueue_scripts', 'koala_beanstalk_location_estimate_assets', 1002 );
 	add_action( 'wp_enqueue_scripts', 'koala_beanstalk_serv_booking_assets', 1003 );
+	add_filter( 'rocket_delay_js_exclusions', 'koala_beanstalk_serv_booking_keep_controller_ready' );
+	add_filter( 'rocket_exclude_defer_js', 'koala_beanstalk_serv_booking_keep_controller_ready' );
 	add_action( 'wp_footer', 'koala_beanstalk_serv_booking_output', 4 );
 	add_filter( 'bricks/element/render', 'koala_beanstalk_serv_booking_bricks_element', 30, 2 );
 	add_filter( 'bricks/element/settings', 'koala_beanstalk_serv_booking_bricks_settings', 30, 2 );
@@ -163,4 +165,16 @@ function koala_beanstalk_serv_booking_bricks_attributes( array $attributes, $ele
 		}
 	}
 	return $attributes;
+}
+
+/**
+ * Bind quote actions before the first click, without delaying behind unrelated scripts.
+ *
+ * @param array $excluded Existing WP Rocket script exclusions.
+ */
+function koala_beanstalk_serv_booking_keep_controller_ready( array $excluded ): array {
+	if ( koala_beanstalk_serv_booking_enabled() ) {
+		$excluded[] = '/beanstalk/assets/location-serv-booking.js';
+	}
+	return array_values( array_unique( $excluded ) );
 }
