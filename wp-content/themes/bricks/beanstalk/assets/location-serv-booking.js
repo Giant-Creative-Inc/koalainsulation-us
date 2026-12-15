@@ -1,0 +1,81 @@
+/* One persistent SERV component; native dialog supports its shadow-root controls. */
+(() => {
+  'use strict';
+  const root = document.querySelector('[data-serv-booking]');
+  if (!root) return;
+  const dialog = root.querySelector('[data-serv-dialog]');
+  const trigger = root.querySelector('[data-sidebar-open]');
+  const status = root.querySelector('[data-serv-status]');
+  const wide = window.matchMedia('(min-width:1500px)');
+  let modal = false;
+  let previousFocus = null;
+  let loading = false;
+  let loaded = false;
+  function load() {
+    if (loading || loaded) return;
+    loading = true;
+    const script = document.createElement('script');
+    script.src = 'https://dfwbook.koalainsulation.com/widget.js';
+    script.async = true;
+    script.dataset.servVendor = '';
+    const fail = () => {
+      loading = false;
+      script.remove();
+      status.replaceChildren(document.createTextNode('Booking options could not load. Call the number above or '));
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = 'try again';
+      retry.addEventListener('click', () => {status.textContent = 'Loading booking options…'; load();});
+      status.append(retry);
+    };
+    script.onerror = fail;
+    script.onload = () => {
+      if (!customElements.get('express-booking-widget')) { fail(); return; }
+      loading = false;
+      loaded = true;
+      status.hidden = true;
+    };
+    document.head.append(script);
+  }
+  function layout() {
+    if (modal) return;
+    if (wide.matches) { if (!dialog.open) dialog.show(); load(); }
+    else if (dialog.open) dialog.close();
+  }
+  function open(button) {
+    if (modal) return;
+    previousFocus = button;
+    if (dialog.open) dialog.close();
+    modal = true;
+    dialog.classList.add('is-modal');
+    document.body.classList.add('koala-serv-modal-open');
+    trigger.setAttribute('aria-expanded', 'true');
+    dialog.showModal();
+    load();
+  }
+  function close() {
+    if (!modal) return;
+    modal = false;
+    dialog.close();
+    dialog.classList.remove('is-modal');
+    document.body.classList.remove('koala-serv-modal-open');
+    trigger.setAttribute('aria-expanded', 'false');
+    layout();
+    if (previousFocus && previousFocus.isConnected) previousFocus.focus();
+  }
+  document.addEventListener('click', event => {
+    const button = event.target.closest('[data-location-quote-popup-trigger], [data-sidebar-open], .show-sidebar-form');
+    if (button) { event.preventDefault(); open(button); }
+  });
+  root.querySelector('[data-estimate-close]').addEventListener('click', close);
+  dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
+  let outsideDown = false;
+  const outside = event => {
+    const rect = dialog.getBoundingClientRect();
+    return event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom);
+  };
+  dialog.addEventListener('pointerdown', event => { outsideDown = outside(event); });
+  dialog.addEventListener('click', event => { if (modal && outsideDown && outside(event)) close(); outsideDown = false; });
+  wide.addEventListener('change', layout);
+  layout();
+})();

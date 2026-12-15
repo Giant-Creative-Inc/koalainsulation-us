@@ -892,3 +892,5 @@ require_once __DIR__ . '/location-lazy-widgets.php';
 require_once __DIR__ . '/location-estimate-demand.php';
 
 require_once __DIR__ . '/location-media.php';
+
+require_once __DIR__ . '/location-serv-booking.php';
