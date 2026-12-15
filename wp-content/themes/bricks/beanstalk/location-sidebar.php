@@ -34,6 +34,10 @@ function koala_beanstalk_location_environment_enabled( int $location_id = 0 ): b
  * Use native locations by default on Local, with opt-in previews on staging.
  */
 function koala_beanstalk_sidebar_preview(): bool {
+	if ( function_exists( 'koala_beanstalk_serv_booking_enabled' ) && koala_beanstalk_serv_booking_enabled() ) {
+		return false;
+	}
+
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only Local preview switch.
 	$requested = isset( $_GET['koala_beanstalk_sidebar'] ) && '1' === $_GET['koala_beanstalk_sidebar'];
 	$local     = 'koalainsulation.local' === wp_parse_url( home_url(), PHP_URL_HOST );

@@ -29,6 +29,10 @@ require_once __DIR__ . '/location-features.php';
  * Determine whether the current request should use the Beanstalk template.
  */
 function koala_is_beanstalk_area_served_page(): bool {
+	if ( function_exists( 'koala_beanstalk_serv_booking_enabled' ) && koala_beanstalk_serv_booking_enabled() ) {
+		return false;
+	}
+
 	$post_id = get_queried_object_id();
 	if ( ! is_singular( 'resources-landing-pa' )
 		&& ( $post_id <= 0 || 'resources-landing-pa' !== get_post_type( $post_id ) ) ) {

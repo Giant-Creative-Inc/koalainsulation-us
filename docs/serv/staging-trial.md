@@ -1,23 +1,27 @@
-# SERV sidebar-only staging trial — 2026-12-15
+# SERV Bricks staging trial — Dallas and Greater Fort Worth
 
-Active only on https://staging.koalainsulation.com/dallas and https://staging.koalainsulation.com/greater-fort-worth. Production and main unchanged. The exact staging host/environment and explicit location IDs remain required.
+Active only on the exact US staging origin/environment with option `koala_serv_booking_location_ids=[4969,4972]`. Covers `/dallas` and `/greater-fort-worth`, including subpages. Prefix matching excludes similarly named locations and ignores query-string location hints. Shared blog content opened under another location remains outside the trial. Production and main unchanged.
 
-## Current scope
+## Rendering and replacement
 
-Only the SERV sidebar and its quote popup are styled. All SERV stylesheet overrides targeting the site header, hero and page sections have been removed, including earlier compact navigation, hero stacking/image hiding, page fonts, colours and button restyling. Existing page content, images and data remain supplied by the existing location template. Existing location shell uses its sidebar-width variable to reserve the panel's space.
+These two route trees now use their existing saved Bricks layouts for staging testing. Native Beanstalk location, franchise-service and city-page selection is bypassed only inside the authorized staging trial. Other locations retain their existing renderers. No Bricks template content or global renderer options were edited.
 
-The reference starts with a 420px contact rail and expands to min(780px,58vw) during calculator steps. The staging sidebar follows those steps, capped to leave 880px for the unmodified site layout. At desktop widths under 1300px the contact rail can narrow to the existing 350px size. The native 1230px sidebar/mobile breakpoint is preserved. The mobile popup and quote buttons reuse one persistent component. Navy CTA, SERV fonts and full-height card/sticky heading/trust strip styling are confined to the sidebar. Phone fallback appears during loading/error.
+Existing Bricks sidebar roots are suppressed at render time, and their presence determines whether SERV gets a sidebar or only a dormant popup. The 350px Bricks sidebar space is preserved; this revision does not restyle the header or hero. One persistent SERV component serves each page's sidebar and popup without reparenting. Pages with no sidebar do not gain a new sidebar or bottom bar.
+
+Only click/show interactions for the estimate popup (template 4865) are routed to SERV. The estimate-popup root is suppressed, preventing GF13 rendering. Other popup interactions and forms remain untouched. Both saved settings and precomputed root attributes are handled because Bricks builds attributes before its settings filter. SERV captures owned quote clicks before legacy handlers, preventing duplicate popup/sidebar state.
+
+Location phone fallback uses the route's location ID, not the service/blog post ID. Vendor hostname and friendly ID are unchanged.
 
 ## Validation
 
-Red/green regression: step-driven panel changes, contact/done collapse, ignored unrelated/malformed events, and prohibition on header/hero/page styling selectors in the SERV stylesheet. `node tests/serv-booking/step-layout.test.js` passes. `composer test` (316 tests / 1252 assertions) and `composer lint` pass in the source module. Production files synchronized with the active Local mirror.
+- PHP red/green tests cover subpage eligibility, exclusion of other location paths and query-string hints, quote-only interaction replacement, legacy sidebar/popup roots and precomputed Bricks attributes.
+- `composer test`: 320 tests / 1270 assertions; `composer lint`: 49 files; both pass in source and staging worktree. Node step/click regression checks pass.
+- Read-only audit: 92 published/navigation routes return 200 and include one SERV component using Bricks. Eight existing sidebar pages and 84 popup-only pages. No legacy GF12/GF13 quote forms remain in the audited pages.
+- Twenty page/viewport checks cover home, services, Why Koala/Why Reinsulate, FAQ, blog/list/article and Meet the Team. Eight additional popup-only checks use actual desktop navigation clicks and mobile touch-menu taps on FAQ, blog, Why Koala and Meet the Team. Native Bricks entrance animations and deferred click replay are allowed to settle. Confirm popup opening/closing, mobile bar where appropriate, widget field bounds, no overflow and no lingering legacy form-active state.
+- No contact data entered and no lead/booking/CRM submission. Vendor writes and external analytics blocked in isolated QA browser.
 
-Browser QA covers both locations at 1920,1562,1440,1230,1024,1023,768,390,320px: original Alegreya hero type and visible image; native header; no horizontal overflow; correct sidebar reserved width; fields fit; persistent widget; modal opens/closes; header/footer/location phone present. Non-SERV routes retain Gravity Forms. Test layout events and UI-only state changes exercise panel behavior; no contact details, lead, booking or CRM submission. Vendor writes and analytics blocked in the isolated QA browser.
+## Tracking and release
 
-## Tracking
+Prior attribution findings remain: URL UTMs/gclid/fbclid/msclkid captured; query-free loads lose attribution; gbraid/wbraid unsupported in the inspected release. SERV must confirm CRM mapping, persistence and analytics/Ads conversion routing before a controlled submission test.
 
-Current vendor captures five URL UTMs plus gclid/fbclid/msclkid in its attribution object and includes them in lead/enroll request construction. Query-free page loads lose attribution; gbraid/wbraid not captured. Backend acceptance, ServiceMinder mapping, persistence and GA4/Ads conversion delivery remain unverified. Both locations share vendor container GTM-TP6F79RQ; confirm account routing, consent, personal-data filtering and event deduplication with SERV before end-to-end test submissions.
-
-## Deployment/rollback
-
-Staging option `koala_serv_booking_location_ids=[4969,4972]`. Delete it and purge staging caches to restore existing forms. Do not activate production. Initial code backup `/root/koala-serv-staging-20261215/before.tar.gz`; before current revision `/root/koala-serv-prototype-match-20261215/before.tar.gz`. Only the sidebar CSS/JS changed in this revision. QA artifacts: `output/serv-prototype-match-20261215/sidebar-only-qa.txt`, screenshots `output/playwright/serv-sidebar-only-*`.
+Backup before this revision: `/root/koala-serv-bricks-pages-20261215/before.tar.gz`. Delete the staging activation option and purge staging caches to disable the trial and restore the prior renderers/forms. No production activation authorized. Local evidence: `output/serv-bricks-pages-20261215/route-audit.json` and browser QA reports/screenshots.

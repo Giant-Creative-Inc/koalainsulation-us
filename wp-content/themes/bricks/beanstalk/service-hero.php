@@ -48,6 +48,10 @@ function koala_beanstalk_service_environment_enabled(): bool {
 
 /** Determine whether to render the native service template. */
 function koala_beanstalk_service_hero_preview(): bool {
+	if ( function_exists( 'koala_beanstalk_serv_booking_enabled' ) && koala_beanstalk_serv_booking_enabled() ) {
+		return false;
+	}
+
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only builder switch.
 	return ! isset( $_GET['bricks'] )
 		&& koala_beanstalk_service_environment_enabled()

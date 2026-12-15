@@ -6,6 +6,7 @@
   const dialog = root.querySelector('[data-serv-dialog]');
   const trigger = root.querySelector('[data-sidebar-open]');
   const status = root.querySelector('[data-serv-status]');
+  const hasSidebar = root.dataset.servMode !== 'popup';
   const wide = window.matchMedia('(min-width:1230px)');
   const widget = root.querySelector('express-booking-widget');
   function updateStep(step) {
@@ -48,7 +49,7 @@
   }
   function layout() {
     if (modal) return;
-    if (wide.matches) { if (!dialog.open) dialog.show(); load(); }
+    if (hasSidebar && wide.matches) { if (!dialog.open) dialog.show(); load(); }
     else if (dialog.open) dialog.close();
   }
   function open(button) {
@@ -73,9 +74,9 @@
     if (previousFocus && previousFocus.isConnected) previousFocus.focus();
   }
   document.addEventListener('click', event => {
-    const button = event.target.closest('[data-location-quote-popup-trigger], [data-sidebar-open], .show-sidebar-form');
-    if (button) { event.preventDefault(); open(button); }
-  });
+    const button = event.target.closest('[data-serv-open], [data-location-quote-popup-trigger], [data-sidebar-open], .show-sidebar-form');
+    if (button) { event.preventDefault(); event.stopPropagation(); open(button); }
+  }, true);
   root.querySelector('[data-estimate-close]').addEventListener('click', close);
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
   let outsideDown = false;
