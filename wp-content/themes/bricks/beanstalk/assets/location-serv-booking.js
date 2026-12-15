@@ -7,6 +7,15 @@
   const trigger = root.querySelector('[data-sidebar-open]');
   const status = root.querySelector('[data-serv-status]');
   const wide = window.matchMedia('(min-width:1230px)');
+  const widget = root.querySelector('express-booking-widget');
+  function updateStep(step) {
+    if (typeof step !== 'string' || !step) return;
+    document.body.classList.toggle('koala-serv-expanded', step !== 'contact' && step !== 'done');
+  }
+  widget.addEventListener('step-change', event => {
+    if (event.target === widget) updateStep(event.detail?.step);
+  });
+  widget.addEventListener('ready', () => updateStep(widget.step || 'contact'));
   let modal = false;
   let previousFocus = null;
   let loading = false;
