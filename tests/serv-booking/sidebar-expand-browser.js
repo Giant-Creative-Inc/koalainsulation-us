@@ -8,6 +8,11 @@ async seed=>{
  if(item.sidebar){const expected=Math.min(780,item.width*.6);if(after.modal||!after.expanded||after.locked||Math.abs(after.width-expected)>1||after.height!==900||!after.closeVisible||!after.closeUncovered||before.headerWidth!==after.headerWidth)throw Error('Bad expanded rail '+JSON.stringify({before,after,expected}));}
  else if(!after.modal||after.expanded||after.width>=item.width)throw Error('Expected bounded popup '+JSON.stringify(after));
  if(after.widgetCount!==1||!after.header||!after.content||!after.footer)throw Error('Page smoke failed');
+ if(item.sidebar){
+ await p.locator('express-booking-widget input[name=firstName]').click();if(!(await read()).expanded)throw Error('Inside click collapsed rail');
+ await p.evaluate(()=>{window._outsideAction=false;const b=document.createElement('button');b.id='serv-outside-action-test';b.textContent='Outside action';b.style.cssText='position:fixed;left:16px;top:180px;z-index:10003';b.onclick=()=>window._outsideAction=true;document.body.append(b);});
+ await p.locator('#serv-outside-action-test').click();const outsideState=await read();const action=await p.evaluate(()=>({ran:window._outsideAction,focus:document.activeElement?.id==='serv-outside-action-test'}));if(outsideState.expanded||outsideState.modal||!outsideState.open||outsideState.width!==350||!action.ran||!action.focus)throw Error('Outside collapse/action failed '+JSON.stringify({outsideState,action}));await p.locator('#serv-outside-action-test').evaluate(e=>e.remove());await b.click();await p.waitForFunction(()=>document.querySelector('[data-serv-booking]').classList.contains('is-expanded'));
+ }
  await p.locator('[data-estimate-close]').click();const closed=await read();if(item.sidebar?(closed.modal||closed.expanded||Math.abs(closed.width-350)>1||!closed.open):closed.open)throw Error('Close did not restore rail/popup '+JSON.stringify(closed));
  if(item.sidebar){await b.click();await p.keyboard.press('Escape');const escaped=await read();if(escaped.expanded||escaped.modal||!escaped.open)throw Error('Escape did not collapse rail');}
  rows.push({...item,before,after,closed});

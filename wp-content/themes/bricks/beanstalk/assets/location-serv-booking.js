@@ -79,12 +79,12 @@
     dialog.showModal();
     load();
   }
-  function close() {
+  function close(restoreFocus = true) {
     if (sidebarExpanded && !modal) {
       sidebarExpanded = false;
       root.classList.remove('is-expanded');
       trigger.setAttribute('aria-expanded', 'false');
-      if (previousFocus && previousFocus.isConnected) previousFocus.focus();
+      if (restoreFocus && previousFocus && previousFocus.isConnected) previousFocus.focus();
       return;
     }
     if (!modal) return;
@@ -94,7 +94,7 @@
     document.body.classList.remove('koala-serv-modal-open');
     trigger.setAttribute('aria-expanded', 'false');
     layout();
-    if (previousFocus && previousFocus.isConnected) previousFocus.focus();
+    if (restoreFocus && previousFocus && previousFocus.isConnected) previousFocus.focus();
   }
   function quoteOpener(target) {
     const explicit = target.closest('[data-serv-open], [data-location-quote-popup-trigger], [data-sidebar-open], .location-quote-btn, #get-estimate-btn, #get-estimate-btn1, #get-estimate-btn2, #service-detail-est-btn');
@@ -115,6 +115,7 @@
   document.addEventListener('click', event => {
     const button = quoteOpener(event.target);
     if (button) { event.preventDefault(); event.stopPropagation(); open(button); }
+    else if (sidebarExpanded && !modal && !dialog.contains(event.target)) close(false);
   }, true);
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && sidebarExpanded && !modal) { event.preventDefault(); close(); }
