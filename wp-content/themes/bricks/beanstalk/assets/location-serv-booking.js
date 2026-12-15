@@ -74,7 +74,7 @@
     if (previousFocus && previousFocus.isConnected) previousFocus.focus();
   }
   function quoteOpener(target) {
-    const explicit = target.closest('[data-serv-open], [data-location-quote-popup-trigger], [data-sidebar-open], #get-estimate-btn, #get-estimate-btn1, #get-estimate-btn2, #service-detail-est-btn');
+    const explicit = target.closest('[data-serv-open], [data-location-quote-popup-trigger], [data-sidebar-open], .location-quote-btn, #get-estimate-btn, #get-estimate-btn1, #get-estimate-btn2, #service-detail-est-btn');
     if (explicit) return explicit;
     // PHP templates print Bricks interactions directly and bypass its render filters.
     for (let element = target.closest('[data-interactions]'); element; element = element.parentElement?.closest('[data-interactions]')) {
