@@ -18,6 +18,7 @@
   });
   widget.addEventListener('ready', () => updateStep(widget.step || 'contact'));
   let modal = false;
+  let sidebarExpanded = false;
   let previousFocus = null;
   let loading = false;
   let loaded = false;
@@ -48,11 +49,26 @@
     document.head.append(script);
   }
   function layout() {
+    if (!wide.matches && sidebarExpanded) {
+      sidebarExpanded = false;
+      root.classList.remove('is-expanded');
+      trigger.setAttribute('aria-expanded', 'false');
+    }
     if (modal) return;
     if (hasSidebar && wide.matches) { if (!dialog.open) dialog.show(); load(); }
     else if (dialog.open) dialog.close();
   }
   function open(button) {
+    if (hasSidebar && wide.matches && !modal) {
+      previousFocus = button;
+      sidebarExpanded = true;
+      root.classList.add('is-expanded');
+      trigger.setAttribute('aria-expanded', 'true');
+      layout();
+      dialog.scrollTop = 0;
+      widget.shadowRoot?.querySelector('input[name="firstName"]')?.focus({preventScroll:true});
+      return;
+    }
     if (modal) return;
     previousFocus = button;
     if (dialog.open) dialog.close();
@@ -64,6 +80,13 @@
     load();
   }
   function close() {
+    if (sidebarExpanded && !modal) {
+      sidebarExpanded = false;
+      root.classList.remove('is-expanded');
+      trigger.setAttribute('aria-expanded', 'false');
+      if (previousFocus && previousFocus.isConnected) previousFocus.focus();
+      return;
+    }
     if (!modal) return;
     modal = false;
     dialog.close();
@@ -77,19 +100,25 @@
     const explicit = target.closest('[data-serv-open], [data-location-quote-popup-trigger], [data-sidebar-open], .location-quote-btn, #get-estimate-btn, #get-estimate-btn1, #get-estimate-btn2, #service-detail-est-btn');
     if (explicit) return explicit;
     // PHP templates print Bricks interactions directly and bypass its render filters.
+    let otherPopup = false;
     for (let element = target.closest('[data-interactions]'); element; element = element.parentElement?.closest('[data-interactions]')) {
       try {
         const actions = JSON.parse(element.getAttribute('data-interactions'));
         if (Array.isArray(actions) && actions.some(action => action?.trigger === 'click' && action.action === 'show' && action.target === 'popup' && String(action.templateId) === '4865')) return element;
-      } catch (_) { /* Leave malformed or unrelated interactions to their owner. */ }
+        if (Array.isArray(actions) && actions.some(action => action?.trigger === 'click' && action.target === 'popup')) otherPopup = true;
+      } catch (_) { otherPopup = true; /* Leave malformed interactions to their owner. */ }
     }
-    const sidebar = target.closest('.show-sidebar-form');
-    return sidebar && !sidebar.closest('[data-interactions]') ? sidebar : null;
+    const owner = target.closest('a, button, [role="button"], .btn, .btn-white');
+    const sidebar = target.closest('.show-sidebar-form') || owner?.querySelector('.show-sidebar-form');
+    return sidebar && !otherPopup ? owner || sidebar : null;
   }
   document.addEventListener('click', event => {
     const button = quoteOpener(event.target);
     if (button) { event.preventDefault(); event.stopPropagation(); open(button); }
   }, true);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && sidebarExpanded && !modal) { event.preventDefault(); close(); }
+  });
   root.querySelector('[data-estimate-close]').addEventListener('click', close);
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
   let outsideDown = false;

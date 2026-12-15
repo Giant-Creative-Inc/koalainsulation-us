@@ -63,3 +63,10 @@ body.single-location:has([data-serv-mode="sidebar"]) :is(.btn-white.btn-round,.b
 @media(max-width:991px){body.single-location:has([data-serv-mode="sidebar"]) :is(.btn-white.btn-round,.btn.btn-round){font-size:20px!important;padding:14px 30px!important}}
 @media(max-width:359px){body.single-location:has([data-serv-mode="sidebar"]) :is(.btn-white.btn-round,.btn.btn-round){font-size:17px!important;padding-inline:20px!important}}
 @media(max-width:767px){body.single-location:has([data-serv-booking]) #brxe-vwkulf{width:100%;min-height:64px;margin-top:12px;font-size:16px!important;padding:14px 32px!important}}
+
+/* Expand the visible rail in place; the page keeps its existing reserved width. */
+@media(min-width:1230px){
+.koala-serv-booking[data-serv-renderer="bricks"].is-expanded{--koala-serv-width:min(780px,60vw)}
+.koala-serv-booking.is-expanded .koala-serv-booking__panel:not(.is-modal){z-index:10002}
+.koala-serv-booking.is-expanded .koala-serv-booking__panel:not(.is-modal) [data-estimate-close]{display:block}
+}
