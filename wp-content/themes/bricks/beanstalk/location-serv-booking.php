@@ -58,12 +58,13 @@ function koala_beanstalk_render_serv_booking(): string {
 	$phone = (string) get_post_meta( get_queried_object_id(), 'location_phone_number', true );
 	return '<div class="koala-serv-booking" data-location-sidebar data-serv-booking>'
 	. '<button type="button" class="koala-serv-booking__trigger" data-sidebar-open aria-controls="koala-location-estimate" aria-expanded="false">Get a FREE Quote</button>'
-	. '<dialog id="koala-location-estimate" class="koala-serv-booking__panel" data-serv-dialog aria-labelledby="koala-serv-title">'
-	. '<div class="koala-serv-booking__heading"><h2 id="koala-serv-title">Talk to Our Insulation Experts Today.</h2><button type="button" data-estimate-close aria-label="Close quote form">&times;</button></div>'
-	. ( $phone ? '<a class="koala-serv-booking__phone" href="tel:' . esc_attr( preg_replace( '/[^+0-9]/', '', $phone ) ) . '">' . esc_html( $phone ) . '</a>' : '' )
+	. '<dialog id="koala-location-estimate" class="koala-serv-booking__panel" data-serv-dialog aria-label="Get a free insulation quote">'
+	. '<button type="button" class="koala-serv-booking__close" data-estimate-close aria-label="Close quote form">&times;</button>'
 	. '<div class="koala-serv-booking__content"><p data-serv-status role="status">Loading booking options…</p>'
 	. '<express-booking-widget friendly-id="koala-insulation-of-dallas-greater-fort-worth" api-base="https://dfwbook.koalainsulation.com/"></express-booking-widget>'
-	. '<noscript>Please enable JavaScript or call us to arrange your free quote.</noscript></div></dialog></div>';
+	. '<noscript>Please enable JavaScript or call us to arrange your free quote.</noscript></div>'
+	. ( $phone ? '<a class="koala-serv-booking__phone" href="tel:' . esc_attr( preg_replace( '/[^+0-9]/', '', $phone ) ) . '">' . esc_html( $phone ) . '</a>' : '' )
+	. '</dialog></div>';
 }
 
 /** Output the escaped booking shell outside the page layout. */

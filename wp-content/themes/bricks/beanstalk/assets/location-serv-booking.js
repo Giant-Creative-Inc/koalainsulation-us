@@ -6,7 +6,7 @@
   const dialog = root.querySelector('[data-serv-dialog]');
   const trigger = root.querySelector('[data-sidebar-open]');
   const status = root.querySelector('[data-serv-status]');
-  const wide = window.matchMedia('(min-width:1500px)');
+  const wide = window.matchMedia('(min-width:1230px)');
   let modal = false;
   let previousFocus = null;
   let loading = false;
@@ -21,7 +21,7 @@
     const fail = () => {
       loading = false;
       script.remove();
-      status.replaceChildren(document.createTextNode('Booking options could not load. Call the number above or '));
+      status.replaceChildren(document.createTextNode('Booking options could not load. Call the number below or '));
       const retry = document.createElement('button');
       retry.type = 'button';
       retry.textContent = 'try again';

@@ -86,5 +86,8 @@ final class LocationServBookingTest extends TestCase {
   self::assertStringContainsString('tel:8179848797',$html);
   self::assertStringNotContainsString('data-form-endpoint',$html);
   self::assertStringNotContainsString('<iframe',$html);
+  self::assertStringNotContainsString('koala-serv-booking__heading',$html);
+  self::assertStringContainsString('aria-label="Get a free insulation quote"',$html);
+  self::assertStringContainsString('data-estimate-close',$html);
  }
 }
