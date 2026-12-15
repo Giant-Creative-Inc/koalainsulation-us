@@ -4,7 +4,7 @@ body.koala-beanstalk-location.koala-serv-expanded:has([data-serv-booking]){--koa
 .koala-serv-booking{font-family:Geist,system-ui,sans-serif;color:#0f2a47}
 .koala-serv-booking__panel{box-sizing:border-box;position:fixed;inset:0 0 0 auto;margin:0;width:var(--koala-serv-width);max-width:100%;height:100dvh;max-height:100dvh;padding:0;border:0;border-left:1px solid #0000001a;background:#fff;color:#0f2a47;overflow:auto;overscroll-behavior:contain;z-index:10002}
 .koala-serv-booking__panel:not([open]){display:none}
-.koala-serv-booking__close{display:flex;align-items:center;justify-content:center;padding:0;text-align:center;position:absolute;top:12px;right:12px;z-index:2;width:36px;height:36px;border:0;border-radius:50%;background:#fff;color:#0f2a47;font:28px/1 system-ui;cursor:pointer}
+.koala-serv-booking__close{display:flex;align-items:center;justify-content:center;padding:0;text-align:center;position:absolute;top:12px;right:12px;z-index:2;width:36px;height:36px;border:0;border-radius:50%;background:#fff;color:#0f2a47;font:0px/1 system-ui;cursor:pointer}
 .koala-serv-booking__phone{display:none;padding:16px 24px;color:#0f2a47;font-weight:700}
 .koala-serv-booking:has([data-serv-status]:not([hidden])) .koala-serv-booking__phone{display:block}
 .koala-serv-booking__content{padding:0}
@@ -70,3 +70,7 @@ body.single-location:has([data-serv-mode="sidebar"]) :is(.btn-white.btn-round,.b
 .koala-serv-booking.is-expanded .koala-serv-booking__panel:not(.is-modal){z-index:10002}
 .koala-serv-booking.is-expanded .koala-serv-booking__panel:not(.is-modal) [data-estimate-close]{display:flex}
 }
+
+/* Draw the close mark at the exact centre, independent of font metrics. */
+.koala-serv-booking__close::before,.koala-serv-booking__close::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:2px;border-radius:1px;background:currentColor;pointer-events:none;transform:translate(-50%,-50%) rotate(45deg)}
+.koala-serv-booking__close::after{transform:translate(-50%,-50%) rotate(-45deg)}
