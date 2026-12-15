@@ -33,3 +33,6 @@ body:has([data-serv-mode="sidebar"]){padding-bottom:60px}
 /* Existing Bricks templates reserve a 350px rail; keep their page layout intact. */
 .koala-serv-booking[data-serv-renderer="bricks"]{--koala-serv-width:350px}
 .koala-serv-booking[data-serv-mode="popup"] .koala-serv-booking__trigger{display:none}
+
+/* Keep the nonmodal rail below the existing Bricks header (z-index 999). */
+.koala-serv-booking__panel:not(.is-modal){z-index:998}

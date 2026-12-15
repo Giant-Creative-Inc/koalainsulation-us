@@ -25,3 +25,7 @@ Location phone fallback uses the route's location ID, not the service/blog post 
 Prior attribution findings remain: URL UTMs/gclid/fbclid/msclkid captured; query-free loads lose attribution; gbraid/wbraid unsupported in the inspected release. SERV must confirm CRM mapping, persistence and analytics/Ads conversion routing before a controlled submission test.
 
 Backup before this revision: `/root/koala-serv-bricks-pages-20261215/before.tar.gz`. Delete the staging activation option and purge staging caches to disable the trial and restore the prior renderers/forms. No production activation authorized. Local evidence: `output/serv-bricks-pages-20261215/route-audit.json` and browser QA reports/screenshots.
+
+## Dropdown stacking fix
+
+The nonmodal SERV rail uses z-index 998, below the existing Bricks header at 999. Its former 10002 level obscured Resources links extending over the rail. Native modal booking dialogs still use the top layer and remain above the page. No header styles changed. Browser red test reproduced the blocked link with elementFromPoint; regression callback: `tests/serv-booking/dropdown-browser-check.js`. Backup: `/root/koala-serv-dropdown-20261215/before.tar.gz`.

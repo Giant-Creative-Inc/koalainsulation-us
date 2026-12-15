@@ -9,3 +9,5 @@ Run `node tests/serv-booking/step-layout.test.js` from the repository root to ch
 One component per page is reused for sidebar and modal. Only pages with an existing Bricks sidebar get a sidebar; popup-only pages stay popup-only. Only estimate popup 4865 is intercepted. Keep other popup interactions untouched. Match location by exact route prefix, not a shared post's first related location or query parameters.
 
 Do not submit the vendor form until an agreed test lead/booking procedure exists; QA blocks SERV writes and analytics in its isolated browser.
+
+`dropdown-browser-check.js` is a Playwright CLI `run-code` callback for both staging locations. It hit-tests every visible Services/Resources link at its right edge, including the area overlapping the sidebar, then checks desktop/mobile popup behavior. Create `output/playwright/` before running; it saves screenshots there and blocks SERV writes/analytics.
