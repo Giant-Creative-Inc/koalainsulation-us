@@ -1,5 +1,6 @@
 (() => {
-  let dialog, player, opener, previousOverflow;
+  let dialog, player, opener, previousOverflow, releaseConsent;
+  const consent = window.koalaConsent;
   let outsidePointer = false;
 
   const createDialog = () => {
@@ -27,6 +28,8 @@
       outsidePointer = false;
     });
     dialog.addEventListener('close', () => {
+      releaseConsent?.();
+      releaseConsent = null;
       player.replaceChildren(); // Removing the iframe stops playback.
       document.body.style.overflow = previousOverflow;
       if (opener?.isConnected) opener.focus({preventScroll:true});
@@ -39,17 +42,28 @@
     const button = event.target.closest('[data-location-hero-video], [data-location-about-play]');
     if (!button) return;
     event.preventDefault();
+    if (consent && !consent.allows('functional')) {
+      consent.openPreferences();
+      return;
+    }
     if (!dialog) createDialog();
     if (dialog.open) return;
     opener = button;
     const title = button.hasAttribute('data-location-about-play') ? 'Who We Are — Koala Insulation' : 'Location video';
     dialog.setAttribute('aria-label', title);
     const frame = document.createElement('iframe');
-    frame.src = button.dataset.locationHeroVideo || button.dataset.video;
+    const url = button.dataset.locationHeroVideo || button.dataset.video;
     frame.title = title;
     frame.allow = 'autoplay; fullscreen; picture-in-picture';
     frame.allowFullscreen = true;
     player.replaceChildren(frame);
+    const activate = () => { frame.src = consent ? consent.videoUrl(url) : url; };
+    if (consent) {
+      releaseConsent = consent.gate('functional', activate, () => {
+        frame.removeAttribute('src');
+        if (dialog.open) dialog.close();
+      });
+    } else activate();
     previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     dialog.showModal();

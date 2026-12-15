@@ -63,6 +63,86 @@ final class CityPageUpdater {
 		return $this->process( $row, $apply, true );
 	}
 
+	/** Apply sheet SEO and an optional slug change without regenerating content. */
+	public function update_seo( array $row, bool $apply = false ) {
+		$current = CityPageCsv::normalize( $row );
+		if ( is_wp_error( $current ) ) { return $current; }
+		if ( empty( $row['_seo_only'] ) || (int) $current['post_id'] !== (int) ( $row['post_id'] ?? 0 ) || ! isset( $row['_current_slug'], $row['_current_url'] ) || $row['_current_slug'] !== $current['_current_slug'] || $row['_current_url'] !== $current['_current_url'] ) {
+			return new WP_Error( 'csv_seo_target_changed', 'SEO target or source URL changed. Upload again to review.' );
+		}
+		$post = get_post( $current['post_id'] );
+		if ( ! $post || 'resources-landing-pa' !== $post->post_type || in_array( $post->post_status, array( 'trash', 'auto-draft' ), true ) ) {
+			return new WP_Error( 'csv_seo_target_changed', 'The target is no longer an editable city page.' );
+		}
+		unset( $row['_seo_clear_empty'] );
+		$values = self::seo_values( $row );
+		if ( is_wp_error( $values ) ) { return $values; }
+		$old_slug = $post->post_name;
+		$rename = $old_slug !== $row['slug'];
+		$detail = 'SEO update; content preserved. URL: ' . $current['_current_url'];
+		$redirects = array();
+		if ( $rename ) {
+			if ( 'publish' !== $post->post_status ) { return new WP_Error( 'csv_slug_publication', 'URL changes require a published city page. Publication status will not be changed.' ); }
+			if ( wp_unique_post_slug( $row['slug'], $post->ID, 'publish', $post->post_type, 0 ) !== $row['slug'] ) {
+				return new WP_Error( 'csv_seo_collision', 'Destination slug is unavailable; no changes made.' );
+			}
+			$redirects_existed = false !== get_option( CityPageRedirects::OPTION, false );
+			$redirects = get_option( CityPageRedirects::OPTION, array() );
+			$source_path = CityPageRedirects::path( $current['_current_url'] );
+			$target_path = CityPageRedirects::path( $current['_target_url'] );
+			if ( ! is_array( $redirects ) || ( isset( $redirects[ $source_path ] ) && (int) $redirects[ $source_path ] !== (int) $post->ID ) || ( isset( $redirects[ $target_path ] ) && (int) $redirects[ $target_path ] !== (int) $post->ID ) ) {
+				return new WP_Error( 'csv_redirect_conflict', 'An existing redirect conflicts with this URL change.' );
+			}
+			$detail = 'SEO + slug update; content preserved. 301: ' . $current['_current_url'] . ' -> ' . $current['_target_url'];
+		}
+		if ( ! $apply ) { return array( 'post_id' => $post->ID, 'action' => 'validated', 'detail' => $detail ); }
+		$snapshot = array();
+		foreach ( $values as $key => $value ) {
+			$snapshot[ $key ] = array( 'exists' => metadata_exists( 'post', $post->ID, $key ), 'value' => get_post_meta( $post->ID, $key, true ) );
+		}
+		// Slug changes can make WordPress save this metadata automatically.
+		$old_slugs = get_post_meta( $post->ID, '_wp_old_slug', false );
+		try {
+			foreach ( $values as $key => $value ) {
+				if ( ! $this->write_meta( $post->ID, $key, $value ) ) { throw new \RuntimeException( 'SEO metadata could not be saved: ' . $key ); }
+			}
+			if ( $rename ) {
+				$updated = wp_update_post( array( 'ID' => $post->ID, 'post_name' => $row['slug'] ), true );
+				if ( is_wp_error( $updated ) || ! $updated || get_post( $post->ID )->post_name !== $row['slug'] || rtrim( get_permalink( $post->ID ), '/' ) !== rtrim( $current['_target_url'], '/' ) ) {
+					throw new \RuntimeException( 'The exact destination URL could not be saved.' );
+				}
+				$map = $redirects;
+				$map[ $source_path ] = (int) $post->ID;
+				update_option( CityPageRedirects::OPTION, $map, false );
+				if ( get_option( CityPageRedirects::OPTION, array() ) !== $map ) { throw new \RuntimeException( 'The 301 redirect could not be saved.' ); }
+			}
+		} catch ( \Throwable $error ) {
+			$rollback_ok = true;
+			if ( $rename && get_post( $post->ID )->post_name !== $old_slug ) {
+				wp_update_post( array( 'ID' => $post->ID, 'post_name' => $old_slug ), true );
+				$rollback_ok = get_post( $post->ID )->post_name === $old_slug;
+			}
+			foreach ( $snapshot as $key => $stored ) {
+				if ( $stored['exists'] ) { update_post_meta( $post->ID, $key, wp_slash( $stored['value'] ) ); }
+				else { delete_post_meta( $post->ID, $key ); }
+				$rollback_ok = $rollback_ok && ( $stored['exists'] ? get_post_meta( $post->ID, $key, true ) === $stored['value'] : ! metadata_exists( 'post', $post->ID, $key ) );
+			}
+			if ( $rename ) {
+				if ( $redirects_existed ) { update_option( CityPageRedirects::OPTION, $redirects, false ); }
+				else { delete_option( CityPageRedirects::OPTION ); }
+				$rollback_ok = $rollback_ok && get_option( CityPageRedirects::OPTION, array() ) === $redirects;
+				delete_post_meta( $post->ID, '_wp_old_slug' );
+				foreach ( (array) $old_slugs as $old ) { add_post_meta( $post->ID, '_wp_old_slug', wp_slash( $old ) ); }
+				$rollback_ok = $rollback_ok && get_post_meta( $post->ID, '_wp_old_slug', false ) === $old_slugs;
+			}
+			return new WP_Error( 'csv_seo_write', $error->getMessage() . ( $rollback_ok ? ' Previous values restored.' : ' Rollback incomplete: inspect this page before retrying.' ) );
+		}
+		clean_post_cache( $post->ID );
+		if ( function_exists( 'rocket_clean_post' ) ) { rocket_clean_post( $post->ID ); }
+		if ( $rename ) { CityPageRedirects::queue_cache_refresh( $current ); }
+		return array( 'post_id' => $post->ID, 'action' => 'updated', 'detail' => $detail );
+	}
+
 	private function process( array $row, bool $apply, bool $create ) {
 		if ( $create ) {
 			$slug = trim( (string) ( $row['slug'] ?? '' ) );

@@ -53,6 +53,21 @@ function koala_beanstalk_location_city_label( string $name ): string {
 	return preg_replace( '/\bAfb\b/', 'AFB', $label );
 }
 
+/**
+ * Get the location's selected city IDs in display label order.
+ *
+ * @param int $location_id Location post ID.
+ * @return int[]
+ */
+function koala_beanstalk_get_sorted_location_cities( int $location_id ): array {
+	$labels = array();
+	foreach ( koala_beanstalk_location_selected_ids( $location_id, 'local_cities' ) as $city_id ) {
+		$labels[ $city_id ] = koala_beanstalk_location_city_label( (string) get_the_title( $city_id ) );
+	}
+	asort( $labels, SORT_NATURAL | SORT_FLAG_CASE );
+	return array_keys( $labels );
+}
+
 /** Render one ACF-backed section.
  *
  * @param array         $attributes Block attributes.
@@ -81,7 +96,7 @@ function koala_beanstalk_render_location_community( array $attributes, string $c
 			return '';
 		}
 		$html = '<section class="koala-location-lower koala-location-communities"><div class="koala-location-lower__intro"><h2>' . esc_html( get_post_meta( $id, 'local_cities_title', true ) ) . '</h2>' . koala_beanstalk_location_rich_copy( $id, 'local_cities_description' ) . koala_beanstalk_render_location_hero_quote( array( 'label' => 'Get a FREE Quote' ) ) . '</div>';
-		return $html . koala_beanstalk_location_communities_list( koala_beanstalk_location_selected_ids( $id, 'local_cities' ) ) . '</section>';
+		return $html . koala_beanstalk_location_communities_list( koala_beanstalk_get_sorted_location_cities( $id ) ) . '</section>';
 	}
 	if ( 'nap' === $section ) {
 		$html = '<section class="koala-location-lower koala-location-nap"><div class="koala-location-nap__map">' . do_shortcode( '[zip_shape_map post_id="' . $id . '"]' ) . '</div><div class="koala-location-nap__details"><h2>Koala Insulation of <span>' . esc_html( $name ) . '</span></h2><div class="koala-location-nap__contact"><div><h3>Address</h3><p>' . esc_html( get_post_meta( $id, 'location_address', true ) ) . '</p><h3>Phone</h3><p><a href="tel:' . esc_attr( preg_replace( '/[^+0-9]/', '', (string) get_post_meta( $id, 'location_phone_number', true ) ) ) . '">' . esc_html( get_post_meta( $id, 'location_phone_number', true ) ) . '</a></p></div>';

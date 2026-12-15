@@ -14,8 +14,12 @@ if ( $national_service ) {
 	$service_reviews['title']   = $editorial['reviews']['title'] ?? 'Our Top Priority';
 	$service_reviews['content'] = $editorial['reviews']['content'] ?? 'And don’t just take our word for it—hear from our happy clients about their experience with our professional insulation services.';
 	$national_reviews           = (array) get_post_meta( get_queried_object_id(), '_koala_national_service_testimonials', true );
-	// Match the national Testimonials page's Google Reviews feed.
-	$national_feed = shortcode_exists( 'grw' ) && 'publish' === get_post_status( 13780 ) ? do_shortcode( '[grw id="13780"]' ) : '';
+	// Match the corporate review provider without changing location feeds.
+	if ( function_exists( 'koala_corporate_testimonials_reviews' ) && function_exists( 'koala_corporate_nicejob_enabled' ) && koala_corporate_nicejob_enabled() ) {
+		$national_feed = koala_corporate_testimonials_reviews();
+	} else {
+		$national_feed = shortcode_exists( 'grw' ) && 'publish' === get_post_status( 13780 ) ? do_shortcode( '[grw id="13780"]' ) : '';
+	}
 }
 ?>
 <section id="location-reviews" class="koala-service-reviews" aria-labelledby="service-reviews-heading">
@@ -33,7 +37,7 @@ if ( $national_service ) {
 	</div>
 	<?php if ( ! empty( $national_feed ) ) : ?>
 		<div class="koala-service-reviews__feed" style="overflow: hidden">
-			<?php echo $national_feed; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted Google Reviews shortcode output. ?>
+			<?php echo $national_feed; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted shared corporate review renderer. ?>
 		</div>
 	<?php elseif ( ! empty( $national_reviews ) ) : ?>
 		<div class="koala-service-reviews__national">
